@@ -33,21 +33,38 @@ Early. The deterministic core is in place:
     `DocumentFetcher` ports), no operator upload. Documents are named by the same
     convention, so nothing from the database is trusted as pre-classified.
 
-Next: the `IntakeEngine` wiring source → MIME → naming → type → destination path,
-a `StoragePort` with post-upload proof, and batch reconciliation.
+- **`IntakeEngine`** — the pipeline. Pulls documents from any `DocumentSource` and
+  runs each through the same gates (MIME → naming → type → destination path → store
+  with a post-upload proof), collecting a per-item `ItemOutcome` with a typed
+  `RejectionReason` into a reconciled `BatchResult` / `BatchStatus`. One bad
+  document never sinks the batch. `StoragePort` is a port (`InMemoryStorage` ships
+  for tests/demos); hosts implement it against real object storage.
+
+Next: a web demo (Vue + facet-ui) over the engine, and a `StoragePort` adapter for
+a real object store.
 
 ## Example
 
 ```php
-use Collateral\Naming\{FilenamePolicy, NamingConvention};
 use Collateral\Document\TypeResolver;
+use Collateral\Intake\{DestinationPath, FinfoMimeDetector, IntakeEngine, MimeGuard};
+use Collateral\Naming\{FilenamePolicy, NamingConvention};
+use Collateral\Source\Zip\ZipDocumentSource;
 
-$policy = new FilenamePolicy(NamingConvention::default());
-$result = $policy->parse('123.456.789-00_comprovante de residencia_000123.pdf', folder: '000123');
+$engine = new IntakeEngine(
+    new MimeGuard(new FinfoMimeDetector()),
+    new FilenamePolicy(NamingConvention::default()),
+    TypeResolver::default(),
+    $storage,                       // your StoragePort (real object storage)
+    new DestinationPath('vault'),
+);
 
-if ($result->isValid()) {
-    $name = $result->name;                       // ParsedName
-    $type = TypeResolver::default()->resolve($name->rawType); // DocumentType::ComprovanteResidencia
+// Operator upload — or swap for a BackofficeDocumentSource (no upload step).
+$batch = $engine->ingest(new ZipDocumentSource('/path/to/collateral.zip'));
+
+$batch->status();                   // Completed | CompletedPartial | Rejected | Empty
+foreach ($batch->rejected() as $item) {
+    echo "{$item->filename}: {$item->reason->message()}\n";
 }
 ```
 

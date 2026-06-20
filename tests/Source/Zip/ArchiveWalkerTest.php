@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Collateral\Tests\Intake;
+namespace Collateral\Tests\Source\Zip;
 
-use Collateral\Intake\ArchiveEntry;
-use Collateral\Intake\ArchiveWalker;
-use Collateral\Intake\CannotReadArchive;
+use Collateral\Source\SourceDocument;
+use Collateral\Source\Zip\ArchiveWalker;
+use Collateral\Source\Zip\CannotReadArchive;
 use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
@@ -36,12 +36,9 @@ final class ArchiveWalkerTest extends TestCase
 
     public function test_it_yields_only_real_documents_with_folder_and_contents(): void
     {
-        /** @var list<ArchiveEntry> $entries */
-        $entries = iterator_to_array((new ArchiveWalker)->walk($this->zipPath), false);
-
         $byName = [];
-        foreach ($entries as $entry) {
-            $byName[$entry->filename] = $entry;
+        foreach ((new ArchiveWalker)->walk($this->zipPath) as $doc) {
+            $byName[$doc->filename] = $doc;
         }
 
         self::assertSame(
@@ -57,7 +54,7 @@ final class ArchiveWalkerTest extends TestCase
     public function test_it_skips_dotfiles_and_macosx_and_directories(): void
     {
         $names = array_map(
-            static fn (ArchiveEntry $e): string => $e->filename,
+            static fn (SourceDocument $d): string => $d->filename,
             iterator_to_array((new ArchiveWalker)->walk($this->zipPath), false),
         );
 

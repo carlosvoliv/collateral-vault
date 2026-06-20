@@ -2,19 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Collateral\Intake;
+namespace Collateral\Source\Zip;
 
+use Collateral\Source\SourceDocument;
 use Generator;
 use ZipArchive;
 
 /**
- * Walks an uploaded ZIP and yields one {@see ArchiveEntry} per real document,
- * lazily. Directory entries, dotfiles (`.DS_Store`, `._foo`) and the
- * `__MACOSX` sidecar tree are skipped — they are archive noise, never collateral.
+ * Streams real documents out of a ZIP, lazily. Directory entries, dotfiles
+ * (`.DS_Store`, `._foo`) and the `__MACOSX` sidecar tree are skipped — they are
+ * archive noise, never collateral. Each entry keeps its immediate parent folder
+ * for the naming policy to bind against.
  */
 final class ArchiveWalker
 {
-    /** @return Generator<ArchiveEntry> */
+    /** @return Generator<SourceDocument> */
     public function walk(string $zipPath): Generator
     {
         $zip = new ZipArchive;
@@ -34,7 +36,7 @@ final class ArchiveWalker
 
                 $contents = $zip->getFromIndex($i);
 
-                yield new ArchiveEntry(
+                yield new SourceDocument(
                     folder: $this->folderOf($name),
                     filename: basename($name),
                     contents: $contents === false ? '' : $contents,

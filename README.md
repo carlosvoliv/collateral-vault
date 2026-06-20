@@ -23,9 +23,18 @@ Early. The deterministic core is in place:
 - **`Document`** — `DocumentType` (the canonical taxonomy) and `TypeResolver`, which
   maps the messy type token from a filename onto a canonical type via ordered
   substring aliases (`RG`/`CNH`/`doc` → identity, …).
+- **`Intake`** — `MimeGuard`, which refuses anything outside the accepted media
+  types judged by bytes (magic number) via a `MimeDetector` port.
+- **`Source`** — a `DocumentSource` port so the engine is agnostic to where bytes
+  come from. Two paths feed the same classify/validate/store pipeline:
+  - `Zip\ZipDocumentSource` — an operator uploads a ZIP (`ArchiveWalker`).
+  - `Backoffice\BackofficeDocumentSource` — for contracts the backoffice already
+    approved, documents are fetched automatically (`ApprovedContracts` +
+    `DocumentFetcher` ports), no operator upload. Documents are named by the same
+    convention, so nothing from the database is trusted as pre-classified.
 
-Next: MIME magic-number guard, the archive walker, a `StoragePort` with post-upload
-proof, and batch reconciliation.
+Next: the `IntakeEngine` wiring source → MIME → naming → type → destination path,
+a `StoragePort` with post-upload proof, and batch reconciliation.
 
 ## Example
 

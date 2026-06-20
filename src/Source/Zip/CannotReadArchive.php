@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Collateral\Intake;
+namespace Collateral\Source\Zip;
 
 use RuntimeException;
 

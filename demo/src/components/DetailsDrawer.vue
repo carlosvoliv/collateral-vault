@@ -107,12 +107,17 @@ function close() {
         </h4>
         <div class="rows">
           <div v-for="(it, i) in rejected" :key="i" class="row row--err">
-            <FacetChip variant="err" size="sm">{{ reasonLabel(it.reason) }}</FacetChip>
+            <span class="row__badge row__badge--err"><FacetIcon name="x" :size="13" /></span>
             <div class="row__body">
               <code class="row__name">{{ it.filename }}</code>
-              <span v-if="it.folder" class="row__meta">pasta {{ maskTaxId(it.folder) }}</span>
+              <span class="row__meta">
+                <template v-if="it.folder">pasta {{ maskTaxId(it.folder) }} · </template>{{ reasonLabel(it.reason) }}
+              </span>
             </div>
-            <FacetButton variant="ghost" @click="emit('reupload')">Reenviar</FacetButton>
+            <FacetChip variant="err" size="sm">Recusado</FacetChip>
+            <div class="row__actions">
+              <FacetButton variant="ghost" @click="emit('reupload')">Reenviar</FacetButton>
+            </div>
           </div>
         </div>
       </section>
@@ -123,7 +128,7 @@ function close() {
         </h4>
         <div class="rows">
           <div v-for="(it, i) in accepted" :key="i" class="row">
-            <FacetChip variant="ok" size="sm">{{ it.type ? typeLabel(it.type) : '—' }}</FacetChip>
+            <span class="row__badge row__badge--ok"><FacetIcon name="check" :size="13" /></span>
             <div class="row__body">
               <code class="row__name">{{ it.filename }}</code>
               <span class="row__meta">
@@ -132,6 +137,7 @@ function close() {
                 · <span class="row__path">{{ it.stored_path }}</span>
               </span>
             </div>
+            <FacetChip variant="ok" size="sm">{{ it.type ? typeLabel(it.type) : '—' }}</FacetChip>
             <div class="row__actions">
               <a
                 :href="fileUrl(lote.id, it.stored_path)"
@@ -191,6 +197,12 @@ function close() {
   border: 1px solid var(--ft-border); background: var(--ft-surface-base);
 }
 .row--err { border-color: var(--ft-chip-err-line); }
+.row__badge {
+  flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center;
+}
+.row__badge--ok { background: var(--ft-chip-ok-bg); color: var(--ft-chip-ok-fg); }
+.row__badge--err { background: var(--ft-chip-err-bg); color: var(--ft-chip-err-fg); }
 .row__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .row__name { font-family: var(--ft-font-mono); font-size: 12.5px; font-weight: 600; }
 .row__meta { font-size: 11.5px; color: var(--ft-text-soft); }

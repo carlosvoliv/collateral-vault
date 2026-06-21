@@ -27,30 +27,36 @@ $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 
 /**
- * Pick the storage backend: MinIO (S3) when reachable, else a local directory.
- * The chosen mode is reported to the UI. Building the engine is memoized so the
- * network probe only happens on the endpoints that actually store.
+ * Pick the storage backend once: MinIO (S3) when reachable, else a local
+ * directory. The chosen mode is reported to the UI. Both the storage probe and
+ * the engine are memoized so the network probe only happens on demand.
  *
- * @var array{0: IntakeEngine, 1: string}|null $built
+ * @var array{0: StoragePort, 1: string}|null $storageBuilt
+ * @var array{0: IntakeEngine, 1: string}|null $engineBuilt
  */
-$built = null;
+$storageBuilt = null;
+$engineBuilt = null;
 
-$makeEngine = static function () use ($dataDir, &$built): array {
-    if ($built !== null) {
-        return $built;
+$storage = static function () use ($dataDir, &$storageBuilt): array {
+    return $storageBuilt ??= makeStorage($dataDir);
+};
+
+$makeEngine = static function () use ($storage, &$engineBuilt): array {
+    if ($engineBuilt !== null) {
+        return $engineBuilt;
     }
 
-    [$storage, $mode] = makeStorage($dataDir);
+    [$store, $mode] = $storage();
 
     $engine = new IntakeEngine(
         new MimeGuard(new FinfoMimeDetector),
         new FilenamePolicy(NamingConvention::default()),
         TypeResolver::default(),
-        $storage,
+        $store,
         new DestinationPath('collateral'),
     );
 
-    return $built = [$engine, $mode];
+    return $engineBuilt = [$engine, $mode];
 };
 
 /**
@@ -93,4 +99,5 @@ function makeStorage(string $dataDir): array
 return [
     'store' => new LoteStore($pdo),
     'engine' => $makeEngine,
+    'storage' => $storage,
 ];

@@ -170,7 +170,7 @@ onMounted(async () => {
 
       <!-- Table -->
       <div class="table-card">
-        <FacetTable v-if="lotes.length" :columns="columns" :rows="lotes">
+        <FacetTable v-if="lotes.length" :columns="columns" :rows="lotes" clickable @row-click="openDetails($event.id)">
           <template #cell-lote="{ row }">
             <div class="c-lote">
               <span class="c-lote__ref">{{ row.ref }}</span>
@@ -202,7 +202,9 @@ onMounted(async () => {
           </template>
 
           <template #cell-actions="{ row }">
-            <FacetIconButton name="eye" title="Ver detalhes" @click="openDetails(row.id)" />
+            <span class="ft-row-actions" @click.stop>
+              <FacetIconButton name="eye" title="Ver detalhes" @click="openDetails(row.id)" />
+            </span>
           </template>
         </FacetTable>
 
@@ -227,7 +229,7 @@ onMounted(async () => {
     </main>
 
     <ImportDrawer v-model="importOpen" @success="onImported" @notify="notify" />
-    <DetailsDrawer v-model="detailsOpen" :lote-id="detailLoteId" @reupload="onReupload" />
+    <DetailsDrawer v-model="detailsOpen" :lote-id="detailLoteId" @reupload="onReupload" @changed="load" />
 
     <Transition name="toast">
       <div v-if="toast" class="toast">{{ toast }}</div>

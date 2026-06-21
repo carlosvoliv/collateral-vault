@@ -104,6 +104,40 @@ final class LoteStore
         ];
     }
 
+    /** Deletes one stored item by its path and re-derives the lote totals/status. */
+    public function deleteItemByPath(int $loteId, string $path): bool
+    {
+        $stmt = $this->pdo->prepare('DELETE FROM itens WHERE lote_id = :id AND stored_path = :path');
+        $stmt->execute([':id' => $loteId, ':path' => $path]);
+
+        if ($stmt->rowCount() === 0) {
+            return false;
+        }
+
+        $total = (int) $this->scalar('SELECT COUNT(*) FROM itens WHERE lote_id = :id', [':id' => $loteId]);
+        $accepted = (int) $this->scalar('SELECT COUNT(*) FROM itens WHERE lote_id = :id AND accepted = 1', [':id' => $loteId]);
+        $rejected = $total - $accepted;
+
+        $status = match (true) {
+            $total === 0 => BatchStatus::Empty,
+            $rejected === 0 => BatchStatus::Completed,
+            $accepted === 0 => BatchStatus::Rejected,
+            default => BatchStatus::CompletedPartial,
+        };
+
+        $this->pdo->prepare(
+            'UPDATE lotes SET total = :total, accepted = :accepted, rejected = :rejected, status = :status WHERE id = :id'
+        )->execute([
+            ':total' => $total,
+            ':accepted' => $accepted,
+            ':rejected' => $rejected,
+            ':status' => $status->value,
+            ':id' => $loteId,
+        ]);
+
+        return true;
+    }
+
     /** @return array<string, int> */
     public function summary(): array
     {

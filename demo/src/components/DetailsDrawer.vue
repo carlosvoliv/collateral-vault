@@ -1,17 +1,18 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { FacetDrawer, FacetChip, FacetAlert, FacetStepper, FacetSpinner, FacetIcon, FacetButton, FacetIconButton } from 'facet-ui'
-import { getLote } from '../api'
+import { FacetDrawer, FacetChip, FacetStepper, FacetSpinner, FacetIcon, FacetButton, FacetIconButton } from 'facet-ui'
+import { getLote, fileUrl, deleteFile } from '../api'
 import { statusMeta, sourceMeta, maskTaxId, relativeTime, reasonLabel } from '../lib/format'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   loteId: { type: Number, default: null },
 })
-const emit = defineEmits(['update:modelValue', 'reupload'])
+const emit = defineEmits(['update:modelValue', 'reupload', 'changed'])
 
 const lote = ref(null)
 const loading = ref(false)
+const deletingPath = ref(null)
 
 async function load() {
   if (!props.loteId) return
@@ -41,16 +42,18 @@ const steps = computed(() => {
   ]
 })
 
-const rejectionGroups = computed(() => {
-  if (!lote.value) return []
-  const groups = {}
-  for (const it of lote.value.items) {
-    if (it.accepted) continue
-    ;(groups[reasonLabel(it.reason)] ??= []).push(it)
-  }
-  return Object.entries(groups).map(([label, items]) => ({ label, items }))
-})
+const rejected = computed(() => lote.value?.items.filter((i) => !i.accepted) ?? [])
 const accepted = computed(() => lote.value?.items.filter((i) => i.accepted) ?? [])
+
+async function remover(item) {
+  deletingPath.value = item.stored_path
+  try {
+    lote.value = await deleteFile(lote.value.id, item.stored_path)
+    emit('changed')
+  } finally {
+    deletingPath.value = null
+  }
+}
 
 // Document type code → label.
 const TYPES = {
@@ -98,23 +101,20 @@ function close() {
     <div v-else-if="lote" class="detail">
       <div class="stepper"><FacetStepper :steps="steps" /></div>
 
-      <section v-if="rejectionGroups.length" class="block">
+      <section v-if="rejected.length" class="block">
         <h4 class="block__title block__title--err">
-          <FacetIcon name="alert" :size="15" /> Precisa de ação — {{ lote.rejected }} recusado(s)
+          <FacetIcon name="alert" :size="15" /> Precisa de ação — {{ rejected.length }} recusado(s)
         </h4>
-        <FacetAlert
-          v-for="g in rejectionGroups"
-          :key="g.label"
-          variant="warn"
-          :title="`${g.label} (${g.items.length})`"
-        >
-          <ul class="items">
-            <li v-for="(it, i) in g.items" :key="i">
-              <code>{{ it.filename }}</code>
-              <span v-if="it.folder" class="muted">· pasta {{ maskTaxId(it.folder) }}</span>
-            </li>
-          </ul>
-        </FacetAlert>
+        <div class="rows">
+          <div v-for="(it, i) in rejected" :key="i" class="row row--err">
+            <FacetChip variant="err" size="sm">{{ reasonLabel(it.reason) }}</FacetChip>
+            <div class="row__body">
+              <code class="row__name">{{ it.filename }}</code>
+              <span v-if="it.folder" class="row__meta">pasta {{ maskTaxId(it.folder) }}</span>
+            </div>
+            <FacetButton variant="ghost" @click="emit('reupload')">Reenviar</FacetButton>
+          </div>
+        </div>
       </section>
 
       <section v-if="accepted.length" class="block">
@@ -131,6 +131,24 @@ function close() {
                 <template v-else-if="it.contract">contrato {{ it.contract }}</template>
                 · <span class="row__path">{{ it.stored_path }}</span>
               </span>
+            </div>
+            <div class="row__actions">
+              <a
+                :href="fileUrl(lote.id, it.stored_path)"
+                class="icon-link"
+                title="Baixar"
+                aria-label="Baixar"
+                download
+              >
+                <FacetIcon name="download" :size="16" />
+              </a>
+              <FacetIconButton
+                name="trash"
+                variant="danger"
+                title="Excluir"
+                :disabled="deletingPath === it.stored_path"
+                @click="remover(it)"
+              />
             </div>
           </div>
         </div>
@@ -166,20 +184,23 @@ function close() {
 }
 .block__title--err { color: var(--ft-chip-err-fg); }
 
-.items { margin: 4px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
-.items code { font-family: var(--ft-font-mono); font-size: 12px; }
-.muted { color: var(--ft-text-soft); font-size: 11.5px; }
-
 .rows { display: flex; flex-direction: column; gap: 8px; }
 .row {
   display: flex; align-items: center; gap: 12px;
   padding: 10px 12px; border-radius: var(--ft-radius-sm);
   border: 1px solid var(--ft-border); background: var(--ft-surface-base);
 }
-.row__body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.row--err { border-color: var(--ft-chip-err-line); }
+.row__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .row__name { font-family: var(--ft-font-mono); font-size: 12.5px; font-weight: 600; }
 .row__meta { font-size: 11.5px; color: var(--ft-text-soft); }
 .row__path { font-family: var(--ft-font-mono); }
+.row__actions { display: flex; align-items: center; gap: 4px; }
+.icon-link {
+  display: grid; place-items: center; width: 30px; height: 30px;
+  border-radius: var(--ft-radius-sm); color: var(--ft-text-soft); text-decoration: none;
+}
+.icon-link:hover { color: var(--ft-brand); background: var(--ft-neutral-bg); }
 
 .footer { display: flex; gap: 10px; justify-content: flex-end; width: 100%; }
 </style>

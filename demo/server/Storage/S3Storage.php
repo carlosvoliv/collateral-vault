@@ -13,12 +13,21 @@ use Throwable;
  * the demo. This is the "host wires the port to real infra" story: the engine
  * never knows it is talking to S3.
  */
-final class S3Storage implements StoragePort
+final class S3Storage implements ReadableStorage, StoragePort
 {
     public function __construct(
         private readonly S3Client $client,
         private readonly string $bucket,
     ) {}
+
+    public function read(string $path): ?string
+    {
+        try {
+            return (string) $this->client->getObject(['Bucket' => $this->bucket, 'Key' => $path])['Body'];
+        } catch (Throwable) {
+            return null;
+        }
+    }
 
     public function put(string $path, string $contents): void
     {

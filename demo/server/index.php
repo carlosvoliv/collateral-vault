@@ -22,9 +22,11 @@ use Collateral\Intake\InMemoryStorage;
 use Collateral\Intake\IntakeEngine;
 use Collateral\Intake\ItemOutcome;
 use Collateral\Intake\MimeGuard;
+use Collateral\Intake\StoragePort;
 use Collateral\Naming\FilenamePolicy;
 use Collateral\Naming\NamingConvention;
 use Collateral\Source\Zip\ZipDocumentSource;
+use Demo\Storage\ReadableStorage;
 use Demo\Store\LoteStore;
 use Demo\Support\Fixtures;
 
@@ -33,6 +35,8 @@ $container = require __DIR__.'/bootstrap.php';
 $store = $container['store'];
 /** @var callable(): array{0: IntakeEngine, 1: string} $engine */
 $engine = $container['engine'];
+/** @var callable(): array{0: StoragePort, 1: string} $storage */
+$storage = $container['storage'];
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -42,6 +46,8 @@ try {
         $method === 'GET' && $path === '/api/health' => json(['storage' => $engine()[1]]),
         $method === 'GET' && $path === '/api/sample' => sendSample(),
         $method === 'GET' && $path === '/api/lotes' => json(listLotes($store)),
+        $method === 'GET' && preg_match('#^/api/lotes/(\d+)/file$#', $path, $m) === 1 => downloadFile($store, $storage, (int) $m[1]),
+        $method === 'DELETE' && preg_match('#^/api/lotes/(\d+)/file$#', $path, $m) === 1 => json(deleteFile($store, $storage, (int) $m[1])),
         $method === 'GET' && preg_match('#^/api/lotes/(\d+)$#', $path, $m) === 1 => showLote($store, (int) $m[1]),
         $method === 'POST' && $path === '/api/lotes/preview' => json(previewUpload()),
         $method === 'POST' && $path === '/api/lotes' => json(commitUpload($store, $engine)),
@@ -70,6 +76,75 @@ function showLote(LoteStore $store, int $id): void
     $lote = $store->find($id);
 
     $lote === null ? fail(404, 'Lote não encontrado.') : json($lote);
+}
+
+/** Streams a stored document back to the browser as a download. */
+function downloadFile(LoteStore $store, callable $storageFn, int $id): void
+{
+    $lote = $store->find($id);
+    $path = (string) ($_GET['path'] ?? '');
+    $item = itemByPath($lote, $path, onlyStored: true);
+
+    if ($item === null) {
+        fail(404, 'Arquivo não encontrado neste lote.');
+
+        return;
+    }
+
+    [$storage] = $storageFn();
+    $bytes = $storage instanceof ReadableStorage ? $storage->read($path) : null;
+
+    if ($bytes === null) {
+        fail(404, 'Objeto indisponível no storage.');
+
+        return;
+    }
+
+    header('Content-Type: application/octet-stream');
+    header('Content-Disposition: attachment; filename="'.basename((string) $item['filename']).'"');
+    header('Content-Length: '.strlen($bytes));
+    echo $bytes;
+}
+
+/**
+ * Removes a stored object and its item, then returns the recomputed lote.
+ *
+ * @return array<string, mixed>
+ */
+function deleteFile(LoteStore $store, callable $storageFn, int $id): array
+{
+    $lote = $store->find($id);
+    $path = (string) ($_GET['path'] ?? '');
+
+    if (itemByPath($lote, $path, onlyStored: true) === null) {
+        fail(422, 'Caminho inválido para este lote.');
+        exit;
+    }
+
+    [$storage] = $storageFn();
+    $storage->delete($path);
+    $store->deleteItemByPath($id, $path);
+
+    return $store->find($id) ?? ['ok' => true];
+}
+
+/**
+ * @param  array<string, mixed>|null  $lote
+ * @return array<string, mixed>|null
+ */
+function itemByPath(?array $lote, string $path, bool $onlyStored = false): ?array
+{
+    if ($lote === null || $path === '') {
+        return null;
+    }
+
+    foreach ($lote['items'] as $item) {
+        if ($item['stored_path'] === $path && (! $onlyStored || $item['accepted'])) {
+            return $item;
+        }
+    }
+
+    return null;
 }
 
 /** @return array<string, mixed> */

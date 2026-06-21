@@ -38,4 +38,12 @@ export async function commitBackoffice() {
   return asJson(await fetch(`${BASE}/lotes/backoffice`, { method: 'POST' }))
 }
 
+export function fileUrl(id, path) {
+  return `${BASE}/lotes/${id}/file?path=${encodeURIComponent(path)}`
+}
+
+export async function deleteFile(id, path) {
+  return asJson(await fetch(fileUrl(id, path), { method: 'DELETE' }))
+}
+
 export const sampleUrl = `${BASE}/sample`

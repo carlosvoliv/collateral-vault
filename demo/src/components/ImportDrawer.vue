@@ -58,17 +58,11 @@ function onPick(e) {
   e.target.value = ''
 }
 
-// Rejections grouped by reason — the operator triages "what to fix" at a glance.
-const rejectionGroups = computed(() => {
+// One card per file, rejected first so the operator sees "what to fix" on top.
+const cards = computed(() => {
   if (!preview.value) return []
-  const groups = {}
-  for (const item of preview.value.items) {
-    if (item.accepted) continue
-    ;(groups[reasonLabel(item.reason)] ??= []).push(item)
-  }
-  return Object.entries(groups).map(([label, items]) => ({ label, items }))
+  return [...preview.value.items].sort((a, b) => Number(a.accepted) - Number(b.accepted))
 })
-const accepted = computed(() => preview.value?.items.filter((i) => i.accepted) ?? [])
 
 async function confirm() {
   if (!file.value) return
@@ -149,30 +143,27 @@ async function confirm() {
           </div>
         </div>
 
-        <FacetAlert
-          v-for="g in rejectionGroups"
-          :key="g.label"
-          variant="warn"
-          :title="`${g.label} (${g.items.length})`"
-          class="mt-sm"
-        >
-          <ul class="reasons">
-            <li v-for="(it, i) in g.items" :key="i">
-              <code>{{ it.filename }}</code>
-              <span v-if="it.folder" class="reasons__folder">· pasta {{ maskTaxId(it.folder) }}</span>
-            </li>
-          </ul>
-        </FacetAlert>
-
-        <div v-if="accepted.length" class="detected">
-          <div class="detected__head">
-            <FacetIcon name="check" :size="14" /> Detectados e prontos para armazenar
-          </div>
-          <div class="detected__list">
-            <div v-for="(it, i) in accepted" :key="i" class="detected__row">
-              <FacetChip variant="ok" size="sm">{{ it.type_label }}</FacetChip>
-              <code class="detected__name">{{ it.filename }}</code>
+        <!-- One card per file (rejected first). -->
+        <div class="cards">
+          <div
+            v-for="(it, i) in cards"
+            :key="i"
+            class="fcard"
+            :class="it.accepted ? 'fcard--ok' : 'fcard--err'"
+          >
+            <span class="fcard__badge" :class="it.accepted ? 'fcard__badge--ok' : 'fcard__badge--err'">
+              <FacetIcon :name="it.accepted ? 'check' : 'x'" :size="13" />
+            </span>
+            <div class="fcard__body">
+              <code class="fcard__name">{{ it.filename }}</code>
+              <span class="fcard__meta">
+                <template v-if="it.folder">pasta {{ maskTaxId(it.folder) }} · </template>
+                {{ it.accepted ? it.type_label : reasonLabel(it.reason) }}
+              </span>
             </div>
+            <FacetChip :variant="it.accepted ? 'ok' : 'err'" size="sm">
+              {{ it.accepted ? it.type_label : 'Recusado' }}
+            </FacetChip>
           </div>
         </div>
       </div>
@@ -258,18 +249,25 @@ async function confirm() {
 .tally__cell--err .tally__num { color: var(--ft-chip-err-fg); }
 .tally__lbl { font-size: 11.5px; color: var(--ft-text-soft); text-transform: uppercase; letter-spacing: 0.06em; }
 
-.reasons { margin: 4px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
-.reasons code { font-family: var(--ft-font-mono); font-size: 12px; }
-.reasons__folder { color: var(--ft-text-soft); font-size: 11.5px; }
-
-.detected__head {
-  display: flex; align-items: center; gap: 6px;
-  font-size: 12.5px; font-weight: 600; color: var(--ft-text);
-  margin-bottom: 8px;
+.cards { display: flex; flex-direction: column; gap: 8px; }
+.fcard {
+  display: flex; align-items: center; gap: 11px;
+  padding: 10px 12px; border-radius: var(--ft-radius-sm);
+  border: 1px solid var(--ft-border); background: var(--ft-surface-base);
 }
-.detected__list { display: flex; flex-direction: column; gap: 6px; }
-.detected__row { display: flex; align-items: center; gap: 10px; }
-.detected__name { font-family: var(--ft-font-mono); font-size: 12px; color: var(--ft-text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fcard--err { border-color: var(--ft-chip-err-line); }
+.fcard__badge {
+  flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center;
+}
+.fcard__badge--ok { background: var(--ft-chip-ok-bg); color: var(--ft-chip-ok-fg); }
+.fcard__badge--err { background: var(--ft-chip-err-bg); color: var(--ft-chip-err-fg); }
+.fcard__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fcard__name {
+  font-family: var(--ft-font-mono); font-size: 12.5px; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fcard__meta { font-size: 11.5px; color: var(--ft-text-soft); }
 
 .footer { display: flex; gap: 10px; justify-content: flex-end; width: 100%; }
 </style>

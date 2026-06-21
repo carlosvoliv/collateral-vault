@@ -10,13 +10,18 @@ use Collateral\Intake\StoragePort;
  * Portable fallback {@see StoragePort} — writes objects under a local directory
  * so the demo runs anywhere, no Docker needed. Used when MinIO is unreachable.
  */
-final class FilesystemStorage implements StoragePort
+final class FilesystemStorage implements ReadableStorage, StoragePort
 {
     public function __construct(private readonly string $root)
     {
         if (! is_dir($this->root)) {
             mkdir($this->root, 0777, true);
         }
+    }
+
+    public function read(string $path): ?string
+    {
+        return is_file($this->abs($path)) ? (string) file_get_contents($this->abs($path)) : null;
     }
 
     public function put(string $path, string $contents): void

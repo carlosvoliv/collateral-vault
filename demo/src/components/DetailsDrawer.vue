@@ -136,8 +136,10 @@ function close() {
                 <template v-else-if="it.contract">contrato {{ it.contract }}</template>
                 · <span class="row__path">{{ it.stored_path }}</span>
               </span>
+              <span class="row__chip">
+                <FacetChip variant="ok" size="sm">{{ it.type ? typeLabel(it.type) : '—' }}</FacetChip>
+              </span>
             </div>
-            <FacetChip variant="ok" size="sm">{{ it.type ? typeLabel(it.type) : '—' }}</FacetChip>
             <div class="row__actions">
               <a
                 :href="fileUrl(lote.id, it.stored_path)"
@@ -204,6 +206,7 @@ function close() {
 .row__badge--ok { background: var(--ft-chip-ok-bg); color: var(--ft-chip-ok-fg); }
 .row__badge--err { background: var(--ft-chip-err-bg); color: var(--ft-chip-err-fg); }
 .row__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.row__chip { margin-top: 4px; }
 .row__name { font-family: var(--ft-font-mono); font-size: 12.5px; font-weight: 600; }
 .row__meta { font-size: 11.5px; color: var(--ft-text-soft); }
 .row__path { font-family: var(--ft-font-mono); }

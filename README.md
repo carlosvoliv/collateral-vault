@@ -40,8 +40,10 @@ Early. The deterministic core is in place:
   document never sinks the batch. `StoragePort` is a port (`InMemoryStorage` ships
   for tests/demos); hosts implement it against real object storage.
 
-Next: a web demo (Vue + facet-ui) over the engine, and a `StoragePort` adapter for
-a real object store.
+A full-stack **[demo](demo/)** drives the engine from a real back-office-style
+operation screen (Vue + facet-ui → thin PHP backend → MinIO over the S3 API):
+triage KPIs, drag-drop ZIP import with a confirm-the-reading step, a backoffice
+source, and a lifecycle drawer with grouped rejections. See [`demo/README.md`](demo/README.md).
 
 ## Example
 

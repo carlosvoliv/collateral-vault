@@ -1,0 +1,26 @@
+{
+    "name": "carlosvoliv/collateral-vault-demo-server",
+    "description": "Thin HTTP backend for the collateral-vault demo (not part of the library).",
+    "type": "project",
+    "license": "MIT",
+    "repositories": [
+        { "type": "path", "url": "../../" }
+    ],
+    "require": {
+        "php": ">=8.2",
+        "ext-pdo": "*",
+        "ext-zip": "*",
+        "carlosvoliv/collateral-vault": "@dev",
+        "aws/aws-sdk-php": "^3.300"
+    },
+    "autoload": {
+        "psr-4": {
+            "Demo\\": "."
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

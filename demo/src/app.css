@@ -1,0 +1,58 @@
+/* Body canvas + focus/motion come from `facet-ui/base` (imported in main.js). */
+html, body { height: 100%; }
+#app { min-height: 100%; }
+
+.shell { display: flex; min-height: 100vh; }
+
+/* ── App rail ──────────────────────────────────────────────────────────── */
+.rail {
+  flex: 0 0 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  background: var(--ft-surface-1);
+  border-right: 1px solid var(--ft-border);
+}
+.rail__logo {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--ft-radius-sm);
+  background: var(--ft-header-grad);
+  color: #fff;
+}
+
+/* ── Main ──────────────────────────────────────────────────────────────── */
+.main {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 4vw, 40px) 56px;
+  box-sizing: border-box;
+}
+.topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.title {
+  margin: 0;
+  font-family: var(--ft-font-display);
+  font-size: clamp(20px, 3vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: var(--ft-header-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.subtitle { margin: 4px 0 0; color: var(--ft-text-soft); font-size: 13.5px; }
+.topbar__tools { display: flex; align-items: center; gap: 12px; }
